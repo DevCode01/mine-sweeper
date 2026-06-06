@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mine Sweeper</title>
+  <link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+  <div id="app">
+    <h1>💣 Mine Sweeper</h1>
+    <div id="game-container">
+      <div id="header">
+        <div id="mine-counter">000</div>
+        <button id="reset-btn">🙂</button>
+        <div id="timer">000</div>
+      </div>
+      <div id="board"></div>
+    </div>
+    <div id="controls">
+      <label><input type="radio" name="mode" value="reveal" checked> Reveal</label>
+      <label><input type="radio" name="mode" value="flag"> 🚩 Flag</label>
+      <select id="difficulty">
+        <option value="easy">Easy (9×9 · 10 mines)</option>
+        <option value="medium" selected>Medium (16×16 · 40 mines)</option>
+        <option value="hard">Hard (30×16 · 99 mines)</option>
+      </select>
+      <button id="new-game-btn">New Game</button>
+    </div>
+  </div>
+  <script src="src/game.js"></script>
+</body>
+</html>
