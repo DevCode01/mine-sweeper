@@ -246,3 +246,165 @@ class Minesweeper {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = Minesweeper;
 }
+
+/* ═══════════════════════════════════
+   UI Controller — renders and manages the DOM
+   ═══════════════════════════════════ */
+
+const UI = {
+  game: null,
+  boardEl: null,
+  mineCounterEl: null,
+  timerEl: null,
+  resetBtn: null,
+  msgEl: null,
+  mode: 'reveal',
+  difficulty: 'medium',
+
+  init() {
+    this.boardEl = document.getElementById('board');
+    this.mineCounterEl = document.getElementById('mine-counter');
+    this.timerEl = document.getElementById('timer');
+    this.resetBtn = document.getElementById('reset-btn');
+    this.msgEl = document.getElementById('game-over-msg') || this.createMsgEl();
+
+    // Event listeners
+    this.resetBtn.addEventListener('click', () => this.newGame());
+
+    document.querySelectorAll('input[name="mode"]').forEach(el => {
+      el.addEventListener('change', () => { this.mode = el.value; });
+    });
+
+    document.getElementById('difficulty').addEventListener('change', (e) => {
+      this.difficulty = e.target.value;
+    });
+
+    document.getElementById('new-game-btn').addEventListener('click', () => this.newGame());
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'r' || e.key === 'R') this.mode = 'reveal';
+      if (e.key === 'f' || e.key === 'F') this.mode = 'flag';
+    });
+
+    this.newGame();
+  },
+
+  createMsgEl() {
+    const el = document.createElement('div');
+    el.id = 'game-over-msg';
+    document.getElementById('game-container').after(el);
+    return el;
+  },
+
+  newGame() {
+    this.game = new Minesweeper(this.difficulty);
+    this.game.initBoard();
+    this.render();
+    this.msgEl.textContent = '';
+    this.msgEl.className = '';
+  },
+
+  render() {
+    const state = this.game.getState();
+    this.boardEl.innerHTML = '';
+    this.boardEl.style.gridTemplateColumns = `repeat(${state.cols}, 32px)`;
+
+    for (let r = 0; r < state.rows; r++) {
+      for (let c = 0; c < state.cols; c++) {
+        const cell = document.createElement('button');
+        cell.className = 'cell';
+        cell.dataset.row = r;
+        cell.dataset.col = c;
+
+        cell.addEventListener('click', () => this.onClick(r, c));
+        cell.addEventListener('contextmenu', (e) => { e.preventDefault(); this.onRightClick(r, c); });
+
+        this.boardEl.appendChild(cell);
+      }
+    }
+
+    this.updateDisplay();
+  },
+
+  updateDisplay() {
+    const state = this.game.getState();
+
+    // Update cells
+    const cells = this.boardEl.querySelectorAll('.cell');
+    let idx = 0;
+    for (let r = 0; r < state.rows; r++) {
+      for (let c = 0; c < state.cols; c++) {
+        const cellData = state.board[r][c];
+        const el = cells[idx++];
+        el.className = 'cell';
+
+        if (cellData.revealed) {
+          el.classList.add('revealed');
+          if (cellData.mine) {
+            el.classList.add(state.gameOver && !state.won ? 'mine-exploded' : 'mine-shown');
+            el.textContent = '💣';
+          } else {
+            const n = cellData.adjacent;
+            el.classList.add(`n${n}`);
+            el.textContent = n > 0 ? n : '';
+          }
+        } else if (cellData.flagged) {
+          el.classList.add('flagged');
+          // If game over and it's not actually a mine, show wrong flag
+          if (state.gameOver && !cellData.mine) {
+            el.textContent = '❌';
+          } else {
+            el.textContent = '🚩';
+          }
+        } else {
+          el.textContent = '';
+        }
+      }
+    }
+
+    // Update counters
+    this.mineCounterEl.textContent = String(state.totalMines - state.flagCount)
+      .padStart(3, '0').slice(-3);
+    this.timerEl.textContent = String(state.timer).padStart(3, '0').slice(-3);
+
+    // Reset button face
+    if (state.gameOver) {
+      this.resetBtn.textContent = state.won ? '😎' : '💀';
+      this.msgEl.textContent = state.won ? '🎉 You won!' : '💥 Game Over';
+      this.msgEl.className = state.won ? 'win' : 'lose';
+    } else {
+      this.resetBtn.textContent = '🙂';
+    }
+  },
+
+  onClick(row, col) {
+    if (this.mode === 'flag') {
+      this.game.toggleFlag(row, col);
+    } else {
+      const result = this.game.reveal(row, col);
+      if (result === 'boom') {
+        // Show the mine that exploded
+        const state = this.game.getState();
+        this.render();
+        this.updateDisplay();
+        return;
+      }
+    }
+    this.updateDisplay();
+  },
+
+  onRightClick(row, col) {
+    this.game.toggleFlag(row, col);
+    this.updateDisplay();
+  },
+};
+
+// Auto-start when DOM is ready
+if (typeof document !== 'undefined') {
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => UI.init());
+  } else {
+    UI.init();
+  }
+}
